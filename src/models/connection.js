@@ -10,7 +10,6 @@ const connectionSchema = new mongoose.Schema({
 
   toUser: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
     required: true
   },
 
