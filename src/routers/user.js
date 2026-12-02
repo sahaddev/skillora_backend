@@ -6,6 +6,8 @@ const connectionDb = require('../models/connection');
 
 const userRouter = express.Router();
 
+const USER_SAFE_DATA = 'firstName lastName profileImage skill'
+
 // delete user
 userRouter.delete('/user', async (req, res) => {
     const id = req.body.userId;
@@ -35,7 +37,7 @@ userRouter.get('/user/request/recevied', userAuth, async (req, res) => {
         const requestList = await connectionDb.find({
             toUser: logginedUser._id,
             status: 'interested'
-        }).populate('fromUser', 'fisrtName lastName profileImage skill');
+        }).populate('fromUser', USER_SAFE_DATA);
         console.log('logginedUser id: ' + logginedUser._id);
         if (!requestList) {
             return res.status(404).send({ status: false, message: 'fails to found connections' });
@@ -48,6 +50,28 @@ userRouter.get('/user/request/recevied', userAuth, async (req, res) => {
 
 });
 
+userRouter.get('/user/connections', userAuth, async (req, res) => {
 
+    try {
+        const logginedUser = req.user;
+
+        const connections = await connectionDb.find({
+            $or: [
+                { fromUser: logginedUser._id, status: 'accepted' },
+                { toUser: logginedUser._id, status: 'accepted' }
+            ]
+        }).populate('fromUser', USER_SAFE_DATA).populate('toUser', USER_SAFE_DATA);
+        const data = connections.map((row) => {
+            if (row.fromUser._id.toString() === logginedUser._id.toString()) {
+                return row.toUser;
+            }
+            return row.fromUser;
+
+        });
+        return res.send({ data: data });
+    } catch (error) {
+        return res.status(404).send({ status: false, message: error.message });
+    }
+});
 
 module.exports = userRouter;
