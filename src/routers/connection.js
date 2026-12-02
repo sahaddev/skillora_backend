@@ -61,4 +61,30 @@ connectionRouter.post('/request/send/:status/:userId', userAuth, async (req, res
     }
 });
 
+connectionRouter.post('/request/review/:status/:requestId', userAuth, async (req, res) => {
+
+    try {
+        const logginedUser = req.user;
+        const { status, requestId } = req.params;
+        const allowedStatus = ['accepted', 'rejected'];
+        if (!allowedStatus.includes(status)) {
+            return res.status(404).send({ status: false, message: 'status not allowed' + status });
+        }
+        console.log('status: ' + status + ' toUser ' + logginedUser._id + ' reqID ' + requestId);
+        const connection = await connectionDb.findOne({
+            _id: requestId,
+            toUser: logginedUser._id,
+            status: 'interested'
+        });
+        if (!connection) {
+            return res.status(404).send({ status: false, message: 'connection not found' });
+        }
+        connection.status = status;
+        const data = await connection.save();
+        return res.status(200).json({ status: true, message: 'saved connection status', data: data });
+    } catch (error) {
+        return res.status(400).json({ message: 'Erro ' + error.message });
+    }
+});
+
 module.exports = connectionRouter;
