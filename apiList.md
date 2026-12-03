@@ -15,11 +15,10 @@ Skillora - APIs
 ## ConnectionRequestRouter
 
 - POST /request/send/:status/:userId
-
 - POST /request/review/:status/:requestId
 
 ## UserRouter
 
-- GET /user/connections
 - GET /user/requested
+- GET /user/connections
 - GET /user/feed

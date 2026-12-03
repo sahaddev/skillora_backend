@@ -22,10 +22,35 @@ userRouter.delete('/user', async (req, res) => {
 // get all user
 userRouter.get('/feed', userAuth, async (req, res) => {
     try {
-        const users = await User.find({});
-        res.status(200).send(users);
+        const logginedUser = req.user;
+        let limit = parseInt(req.query.limit) || 10;
+        limit = limit > 50 ? 50 : limit;
+        const page = parseInt(req.query.page) || 1;
+        const skip = (page - 1) * limit;
+
+
+        const connections = await connectionDb.find({
+            $or: [
+                { fromUser: logginedUser._id },
+                { toUser: logginedUser._id }
+            ]
+        }).select('fromUser toUser');
+        const hideUser = new Set();
+        connections.forEach((req) => {
+            hideUser.add(req.fromUser.toString());
+            hideUser.add(req.toUser.toString());
+        });
+
+        const data = await User.find({
+            $and: [
+                { _id: { $nin: Array.from(hideUser) } },
+                { _id: { $ne: logginedUser._id } }
+            ]
+        }).select(USER_SAFE_DATA).skip(skip).limit(limit);
+
+        res.json(data);
     } catch (error) {
-        res.status(401).send({ 'Status': false, 'message': error });
+        res.status(401).send({ 'Status': false, 'message': error.message });
     }
 });
 
